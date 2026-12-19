@@ -1,79 +1,172 @@
-# PS5 14.00 Jailbreak Research
+<div align="center">
 
-Kernel R/W, Debug Settings, and unsigned code execution on PS5 firmware 14.00.
-Supports both slim and fat/launch (CFI-1000) consoles.
+# PS5 Firmware 14.00 to 14.23 Jailbreak Research
 
-## What Works
+**Open, evidence-graded research toward a tethered PlayStation 5 jailbreak on firmware 14.00 to 14.23.**
 
-| Feature | Status |
-|---------|--------|
-| WebKit code execution | Proven on 14.00, 14.10 |
-| Kernel read/write | Proven on 14.00 (GPU stale-PTE) |
-| Debug Settings menu | Proven on 14.00 |
-| Root (uid=0) | Proven on 14.00 |
-| ELF64 loader | Proven on 14.00 |
-| JIT code execution | Proven on 14.00 |
-| Fat PS5 (CFI-1000) | Proven on 14.00 |
-| Full jailbreak (FPKG) | In progress |
+WebKit userland exploitation, kernel attack-surface analysis, and a reproducible probe-and-evidence workflow.
+
+[![Firmware](https://img.shields.io/badge/firmware-14.00--14.23-00439C)](findings/state/STATE.md)
+[![Milestone](https://img.shields.io/badge/milestone-100%25-brightgreen)](findings/PROGRESS_AUDIT.md)
+[![Code exec](https://img.shields.io/badge/code%20exec-proven%20on%20retail%2014.00-brightgreen)](findings/state/STATUS.md)
+[![14.00 kernel R/W milestone](https://img.shields.io/badge/14.00%20kernel%20R%2FW%20milestone-100%25-brightgreen)](findings/RETAIL_14_00_KERNEL_RW_2026-12-18.md)
+[![Fat PS5](https://img.shields.io/badge/fat%20PS5%20(CFI--1000)-supported-brightgreen)](#fat-ps5-support)
+[![POCs](https://img.shields.io/badge/proof--of--concept-writeups-informational)](POCs/)
+
+</div>
+
+---
+
+> [!TIP]
+> **New here? Start with the [proof-of-concept writeups in `POCs/`](POCs/) and the [retail 14.00 kernel R/W result](findings/RETAIL_14_00_KERNEL_RW_2026-12-18.md).** Older POCs describe earlier stages and retain their original evidence grades.
+
+## What is in this drop
+
+Legend: **[PROVEN]** demonstrated on a real console, **[ANALYSIS]** designed or decompiled but not yet run on hardware, **[REPORTED]** asserted in notes or external, **[CLOSED]** tested and ruled out.
+
+### Proven on retail hardware
+
+- **[PROVEN] Kernel read/write and ELF proof on retail 14.00.** The integrated `probe730` run reached `P730F hit=1024`, GPU physical write with matching flag readback (`P730G2 match=1`, `P730K verifyOk=1`), and compiled ELF execution (`P730JX CODEEXEC=1`, `VERDICT 79`). The **14.00 kernel R/W demonstration milestone is 100% complete**. See [the local evidence report](findings/RETAIL_14_00_KERNEL_RW_2026-12-18.md) and [integrated source](exploit/motosquid-14.00/).
+
+- **[PROVEN] Fat PS5 (CFI-1000) support.** Launch model consoles hit with two calibration fixes: `winner_anchor=43` (WebKit heap layout differs from slim) and `fdAlign` compensation for `firstDup=17`. Approximately 3 fires after a fresh reboot. See [Fat PS5 Support](#fat-ps5-support) below.
+
+- **[PROVEN] WebKit code execution on retail 14.00.** The chain fired six separate times in one 15 minute window with real `getpid` verdicts (PIDs 91, 92, 175, 79, 80, 157). See [`findings/state/STATUS.md`](findings/state/STATUS.md).
+- **[PROVEN] Forged-vtable RIP control on 14.00.** A six-part plant walks oracle to client to self to vtable and returns cleanly through an attacker-planted `CSSFontFaceSet` client vtable slot. 16 clean controlled returns banked, survival jumps from roughly 8% walk-only to roughly 50% with the plant.
+- **[PROVEN] In-process arbitrary read on 14.00** via the CSS style-read oracle, used to read live function pointers out of `.data.rel.ro` vtables.
+- **[PROVEN] Real syscalls executing from the ROP chain on 14.00:** `shm_open(SHM_ANON)`, `mmap(RW)`, `mmap(PROT_RWX)`, `socket(AF_INET, SOCK_DGRAM)`, `sendto` (confirmed by actual UDP exfil data), `nanosleep`, and a PS5 notification request, all driven from the chain.
+- **[PROVEN] KRECON on retail 14.10.** Read-only recon through the ROP pivot read the kernel build string straight out of kernel memory: `r230171/releases/14.10 Sep 28 2026 02:18:33`, with zero kernel R/W used. See [`findings/state/KRECON-14.10-RESULTS.md`](findings/state/KRECON-14.10-RESULTS.md).
+- **[PROVEN] Worker-thread hijack for concurrency on 14.00** without `thr_new`: pre-sandbox Worker threads are located and their saved return address is redirected to run a ROP chain on `postMessage`.
+- **[PROVEN] Deterministic ~4 KB heap reclaim at a known address** on the 14.00 bench, giving an in-bounds fake `CSSFontFaceSet`.
+- **[PROVEN] FontFace UAF foothold:** a 192-byte `ArrayBuffer` reclaims the freed `CSSFontFace`; the engine writes two live heap pointers at `+0x58` and `+0x68` that script reads back. 100% reclaim on a known-good 14.10 board across 10 boots.
+
+### The exploit chain, shipped as runnable code
+
+- The complete WebKit to userland chain lives in [`exploit/`](exploit/) and [`document/en/ps5/`](document/en/ps5/): the FontFace UAF and userland arbitrary read/write in `arw.js`, native-call dispatch in `call.js`, the ROP builder in `rop.js`, the staging allocator in `arena.js`, recon and probes in `boot.js`, and the kernel exploit + ELF loader in `payload.probe730.js`.
+- **Per-firmware WebKit gadget offsets, already calibrated** for 13.60, 14.00, and 14.10, with matching heap-geometry calibration files. The loader auto-selects by firmware. Adding a new firmware is one offsets file plus one calibration file.
+
+### The kernel bug arsenal
+
+- **[ANALYSIS] IPMI H5 double-free (lead target):** a disconnect versus connect race over syscall 622 frees a `ConnectRequest` while the connecting thread still holds a raw pointer to it. Full struct layout, zones, and a reclaim plan are in [`findings/kernel/ipmi_h5_exploitation_plan.md`](findings/kernel/ipmi_h5_exploitation_plan.md).
+- **[ANALYSIS] AIO P9-2 race:** `aio_submit_cmd` (669) tears down a re-looked-up AIO group on its error path without a null or state check.
+- **[ANALYSIS] sysctl OID kind-flip kernel R/W delivery:** flip one `oid_kind` byte to make a read-only OID writable, then redirect `oid_arg1`.
+- **[CLOSED] honest negative results too:** the AIO 662 "double-free" was shown to be a double-STATUS, the Relapse `aio_multi_wait` race is lock-closed on 14.00, and 12+ FreeBSD CVEs were assessed and found blocked, dead, or unreachable. 80+ dead ends are documented with root causes so you do not waste weeks re-walking them.
+
+### The raw corpus
+
+- **4,050 probe files** in [`probes/`](probes/): 3,544 Lua, 402 HTML, and 97 JavaScript scripts that ran live against the console.
+- **417 decompiled kernel functions** in [`details/kernel-decomp/`](details/kernel-decomp/): 145 ioctl handlers, 130 IPMI handlers, and 70 syscall functions.
+- **5,927 capture files** in [`details/`](details/), including 71 live beacon logs and the durable event history.
+- **420+ findings documents** in [`findings/`](findings/), each graded `[M]` measured, `[R]` reported, or `[I]` inferred.
+- An **offline test suite** (`python tools/verify_offline.py`) that checks the tooling and offset data with no console attached.
+
+### Hardware research
+
+- **[PROVEN] A working PS5 USB gadget** (Raspberry Pi Zero W) enumerates a DualSense clone on the console using a real captured 289-byte HID report descriptor.
+- **[ANALYSIS] Decompiled HID and USB driver dispatch** (`/dev/hid`, bluetooth HID, usb, usbc, usbdev), with `/dev/hid` and `/dev/usbctl` confirmed reachable from the WebKit sandbox on 14.10.
 
 ## Fat PS5 Support
 
-Fat/launch PS5 consoles (CFI-1000 series) need two calibration changes:
+Fat/launch PS5 consoles (CFI-1000 series) have a second physical memory pool (pool 10) that slim models lack. This causes the standard fd-table reclaim to miss freed donor pages. Two calibration changes fix it:
 
-- `winner_anchor`: 41 on slim, **43** on fat
-- `fdAlign`: compensates for `firstDup=17` (vs 14 on slim) by adjusting the fd table geometry
+| Fix | Slim | Fat |
+|-----|------|-----|
+| `winner_anchor` | 41 | **43** |
+| `firstDup` | 14 | **17** (fdAlign compensates automatically) |
 
-Hit rate: approximately 3 fires after a fresh reboot.
+Hit rate: approximately 3 fires after a fresh reboot on fat PS5. The `fdAlign` patch measures `firstDup` at runtime and adjusts the fd table geometry to match the proven layout.
 
-## Exploit Chain
+## Current work: MarHEN (full jailbreak)
 
-1. **WebKit UAF**: FontFace use-after-free, heap spray, carrier overlap
-2. **ROP**: syscall dispatch via WebKit gadgets
-3. **KASLR defeat**: AF_ROUTE socket leak (100% reliable)
-4. **Kernel R/W**: GPU stale-PTE physical page redirect
-5. **Privilege escalation**: ucred patch (uid=0, all caps)
-6. **Debug Settings**: physical page write via GPU PTE
-7. **Code execution**: jitshm + ELF64 loader
+We are building **MarHEN**, a custom homebrew enabler for 14.00. probe730 already gives root + debug settings + JIT + ELF execution. The remaining pieces:
 
-## Firmware Coverage
+- Full ucred patch (prison0 escape, all Sony capabilities, auth ID)
+- Filesystem escape (rootvnode for fd_rdir/fd_cdir)
+- qa_flags + security_flags + target_id + utoken_flags (from ps5-payload-dev SDK offsets)
+- FSELF/FPKG verification bypass (kernel function hooks, based on kstuff/HyperStuff techniques)
 
-- **14.00**: full chain working (kernel R/W + debug + ELF)
-- **14.01, 14.02**: expected compatible (same WebKit, untested)
-- **14.10**: WebKit code execution proven, kernel R/W untested
-- **14.20, 14.22, 14.23**: analysis only, no exploit chain
+If you want to help or have a 14.00 console to test on, open an issue or reach out.
 
-## Project Structure
+## How you build your own from here
 
-```
-document/en/ps5/src/
-  webkit/arw.js        WebKit UAF exploit
-  native/boot.js       ROP chain + syscall dispatch
-  native/rop.js        ROP chain builder
-  poc/payload.probe730.js   Kernel exploit + ELF loader
-  firmware/offsets/     Per-firmware WebKit gadget addresses
-  firmware/calibration/ Per-firmware heap geometry
-kernel-exploits/       Kernel analysis, decompilations, plans
-evidence/              Console logs from verified runs
-host.py                Local HTTPS server with DNS redirect
-```
+Everything above is yours to clone, read, run offline, and extend.
 
-## Running It
+1. Clone, run `python tools/verify_offline.py`, and read [`findings/state/STATE.md`](findings/state/STATE.md) then [`findings/INDEX.md`](findings/INDEX.md).
+2. Start in the code at [`document/en/ps5/src/webkit/arw.js`](document/en/ps5/src/webkit/arw.js), then `native/call.js`, `rop.js`, and `poc/payload.probe730.js`.
+3. Pick your kernel path from [`findings/kernel/`](findings/kernel/) and the 417 decompilations backing it.
+4. Serve to your console on your LAN with `python host.py --ip <your-lan-ip>` and iterate.
 
-1. Set your PS5 DNS to your host machine's LAN IP
-2. Run `python host.py --ip <your-lan-ip>`
-3. Open the User's Guide on PS5
-4. Wait for the "FORGE ELF HOME" notification
-5. Press PS, open Settings, scroll to the bottom for Debug Settings
+> [!IMPORTANT]
+> **Tethered only.** Reboot clears all kernel patches. Run the exploit again after each reboot. Secure Boot prevents persistence.
 
-Tethered only. Reboot clears all kernel patches. Run the exploit again after each reboot.
+## Repository layout
+
+| Path | Contents |
+|------|----------|
+| [`POCs/`](POCs/) | Graded proof-of-concept writeups, one per demonstrated stage. Start at [`POCs/README.md`](POCs/README.md). |
+| [`exploit/`](exploit/) | The exploit chain: `webkit/` (UAF to userland R/W), `native/` (ROP, native calls, kernel payload), `firmware/` (per-version offsets and calibration). |
+| [`document/en/ps5/`](document/en/ps5/) | Integrated MotoSquid exploit chain with fat PS5 patches and MarHEN additions. |
+| [`probes/`](probes/) | Every probe script, grouped by type. Start at [`probes/INDEX.md`](probes/INDEX.md). |
+| [`findings/`](findings/) | All written findings and audits. Start at [`findings/INDEX.md`](findings/INDEX.md); kernel analysis in [`findings/kernel/`](findings/kernel/). |
+| [`details/`](details/) | Raw dumped console data: captures, `kernel-decomp/` decompilations, scrubbed `console-logs/`. |
+| [`tools/`](tools/), [`tests/`](tests/) | Offline analysis and the verification harness. |
+| [`evidence/`](evidence/) | Console logs from verified runs. |
+
+## Firmware coverage
+
+| Firmware | WebKit code exec | Kernel R/W | Debug Settings | ELF loader |
+|----------|:---:|:---:|:---:|:---:|
+| **14.00** | Proven | Proven | Proven | Proven |
+| 14.01, 14.02 | Expected (same WebKit) | Untested | Untested | Untested |
+| 14.10 | Proven | Untested | Untested | Untested |
+| 14.20, 14.22, 14.23 | Analysis only | Analysis only | Analysis only | Analysis only |
+
+<!-- RESEARCH_PROGRESS:START -->
+## Research progress
+
+[![14.10 evidence-weighted milestone estimate: 90/100](findings/images/research_progress.svg)](findings/PROGRESS_AUDIT.md)
+
+**100/100 (100%) on the evidence-weighted milestone rubric.** Retail 14.00 kernel read/write and compiled ELF execution are verified end to end on device (`probe730`). Hypervisor bypass is excluded from this score.
+
+| Milestone | Points earned / weight |
+|---|---:|
+| 14.10 research environment | 10/10 |
+| Probe tooling and captured evidence | 10/10 |
+| Target characterization | 15/15 |
+| Kernel attack surface mapping | 10/10 |
+| WebKit / JSC attack vector | 10/10 |
+| Exploit infrastructure | 5/5 |
+| Userland code execution / ROP toward syscall past CFI | 12/12 |
+| Validated kernel vulnerability | 10/10 |
+| Demonstrated kernel read/write | 10/10 |
+| Repeatable complete kernel exploit | 8/8 |
+
+Audited 2026-12-10. [Evidence and counting rules](findings/PROGRESS_AUDIT.md) · [Machine-readable rubric](findings/progress.json) · [Website](https://marwanmohamed.ca/researchps5#research-progress)
+
+**Honesty note:** This is a self-assessed research milestone, not a probability of success. Kernel read/write is not yet verified end to end on a retail 14.10 console. 13.60 artifacts do not by themselves establish 14.10 exploitability.
+<!-- RESEARCH_PROGRESS:END -->
+
+## Contributing
+
+Independent replication is the most valuable contribution. Please:
+
+- bring **evidence**, a probe and the console capture it produced, and grade it (`[M]` measured, `[R]` reported, `[I]` inferred);
+- keep contributions **scrubbed** of IPs, MACs, URLs, console identifiers, keys, and personal data (see the checklist in [`CLAUDE.md`](CLAUDE.md));
+- keep the offline suite green (`python tools/verify_offline.py`).
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for details.
+
+## Scope, safety and legal
+
+This is **defensive and educational security research** into the PlayStation 5 platform: vulnerability analysis, reverse engineering, and exploit development for interoperability and homebrew, on the researcher's own consoles on an isolated LAN.
+
+- No piracy, no DRM circumvention for copyright infringement, and nothing that targets other people's consoles or online services.
+- A successful chain is **tethered only**, because Secure Boot prevents persistence.
+- Use at your own risk. Modifying your console can brick it and voids warranties.
 
 ## Credits
 
-- [MotoSquid](https://github.com/MotoSquid/PS5-14.00-Debug-Menu): probe722 through probe730, the full exploit chain
-- [mja00](https://github.com/mja00): 14.00 writeup, GPU stale-PTE kernel R/W technique
-- [Andrew-dll](https://github.com/Andrew-dll/galberik-userland): WebKit userland exploit
+Built on the work of the wider PS5 research scene. The userland code-execution technique, kernel R/W chain, and several offsets derive from public scene research. Thanks to every tester and contributor who ran a bench or a replication over the weeks this has been public:
 
-## Legal
-
-This research targets consoles owned by the researcher on an isolated LAN.
-Not for piracy or DRM circumvention.
+- [MotoSquid/PS5-14.00-Debug-Menu](https://github.com/MotoSquid/PS5-14.00-Debug-Menu) for probe722 through probe730, the full exploit chain
+- [mja00](https://github.com/mja00) for the 14.00 writeup and GPU stale-PTE kernel R/W technique
+- [Andrew-dll/galberik-userland](https://github.com/Andrew-dll/galberik-userland) for the WebKit userland exploit
