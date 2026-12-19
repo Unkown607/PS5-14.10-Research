@@ -133,15 +133,14 @@ Audited {data['audit_date']}. [Evidence and counting rules](findings/PROGRESS_AU
 **Honesty note:** This is a self-assessed research milestone, not a probability of success. Kernel read/write is not yet verified end to end on a retail 14.10 console. 13.60 artifacts do not by themselves establish 14.10 exploitability.
 {END}'''
     readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+    files = {ROOT / 'findings/images/research_progress.svg': svg}
     if START in readme:
         before, tail = readme.split(START, 1)
         _, after = tail.split(END, 1)
-        readme = before + block + after
-    else:
-        marker = '## Exploit Chain Overview'
-        assert marker in readme
-        readme = readme.replace(marker, block + '\n\n' + marker, 1)
-    return {ROOT / 'findings/images/research_progress.svg': svg, ROOT / 'README.md': readme}
+        files[ROOT / 'README.md'] = before + block + after
+    # Without the markers the README deliberately omits the rubric block;
+    # do not reinsert an obsolete block under a guessed fallback heading.
+    return files
 
 
 def main():

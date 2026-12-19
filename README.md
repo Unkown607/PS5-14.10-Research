@@ -125,7 +125,7 @@ Everything above is yours to clone, read, run offline, and extend.
 
 [![14.10 evidence-weighted milestone estimate: 90/100](findings/images/research_progress.svg)](findings/PROGRESS_AUDIT.md)
 
-**100/100 (100%) on the evidence-weighted milestone rubric.** Retail 14.00 kernel read/write and compiled ELF execution are verified end to end on device (`probe730`). Hypervisor bypass is excluded from this score.
+**90/100 (~90%) on a subjective, evidence-weighted milestone rubric.** This is not a measured percentage of unknown exploit work, time remaining, or probability of success. **Kernel read/write is in active development on 14.10, not yet verified end to end on device.** Hypervisor bypass is excluded from this score.
 
 | Milestone | Points earned / weight |
 |---|---:|
@@ -136,9 +136,9 @@ Everything above is yours to clone, read, run offline, and extend.
 | WebKit / JSC attack vector | 10/10 |
 | Exploit infrastructure | 5/5 |
 | Userland code execution / ROP toward syscall past CFI | 12/12 |
-| Validated kernel vulnerability | 10/10 |
-| Demonstrated kernel read/write | 10/10 |
-| Repeatable complete kernel exploit | 8/8 |
+| Validated 14.10 kernel vulnerability | 8/10 |
+| Demonstrated 14.10 kernel read/write | 6/10 |
+| Repeatable complete kernel exploit | 4/8 |
 
 Audited 2026-12-10. [Evidence and counting rules](findings/PROGRESS_AUDIT.md) · [Machine-readable rubric](findings/progress.json) · [Website](https://marwanmohamed.ca/researchps5#research-progress)
 
