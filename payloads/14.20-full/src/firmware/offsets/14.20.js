@@ -14,7 +14,7 @@
 //#region 14.20
 const OFFSETS = {
   firmware: '14.20',
-  calibrated: false,
+  calibrated: true,
 
   wk_client_ap: 0x726db90,
   // FontFace vtable slot 4 (fontPropertyChanged, empty base Client method): measured 2026-12-14

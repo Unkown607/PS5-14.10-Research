@@ -1,0 +1,22 @@
+PS5 14.20 full WebKit chain - verified run excerpt
+Console: retail PS5 Pro, firmware 14.20
+Run ID: rmxx7ovhz-9f8a44813089a780
+Date: 2026-12-21
+Served over HTTPS via the PS5 Settings -> User's Guide route.
+The console User-Agent was "Mozilla/5.0 (PlayStation; PlayStation 5/14.20) ...".
+Client IP/User-Agent fields are omitted.
+
+Key beacons (time, tag, body):
+
+12:48:59 p12fd-ucred-readback|rd2=0x00000084|auth=0x4800000000000007|caps0=0xffffffffffffffff|caps1=0xffffffffffffffff|k1=350
+12:48:59 p12fd-root-check|getuid=0x00000000|geteuid=0x00000000|k1=352
+12:49:00 p12fd-secflags|slide=0x6130000|addr=0xffffffff87dc4064|pageOff=0x64|wr=0x00000400|rd=0x00001000|flags=0x100000000000003|target=0xc20009202|qa=0x0|utoken=0x0|k1=360
+12:49:04 p12fd-gpu-srccheck|srcFlags=0x100000000000017|want=0x100000000000017|k1=414
+12:49:10 p12sh-fds-test|swapWr=0x00000018|rootFd=0x0000080b|systemFd=0x0000080c|k1=647
+12:49:11 p12esc2-verify|uid=0x00000000|is_in_sandbox=0x00000000|k1=696
+12:49:12 p12esc2-jitshm-exec|entry=0x201878000|mem=0x1122334455667788|ok=1|pid=0x00000051|rv659=0x00000000|n=30|k1=702
+12:49:15 p12esc2-elf-exec|ptr=0x2018782d8|expect=0x2018782d8|magic=0x1122334455667788|ok=1|k1=836
+12:49:21 p12esc2-elx-fetch|status=200|len=394480|magic=7f454c46|rx=0x201880000|rw=0x201900000
+12:49:21 p12esc2-elx-loaded|entry=0x201984788|bias=0x201980000|base=0x201980000|dst=0x201980000|rwx=1|mainRet=0|stopSys=0|stopKernel=0|stopInit=0|img=0x80000|copied=0x5e000|wr=0x00001000|rd=0x00001000|k1=1265
+12:49:21 p12esc2-elx-ret|out=0|entry=0x201984788|k1=1278
+12:49:22 VERDICT P12FD_GPU_WRITE|payloadWr=0x00000400|leafWr=0x00000008|io=0x00000000|ns=0xffffffff|drain=0x00000008|restoreWr=0x00000008|restoreVal=0x400000c3be177|expect=0x400000c3be177|jx=0x1122334455667788|jxOk=1|modRv=0x00000000|modN=30|fs=dev=00000803|root=00000804|sys=ffffffff|user=00000805|data=ffffffff|app0=ffffffff|tmp=ffffffff|save=ffffffff|av=00000806|devrd=00000550|userrd=00000038|avrd=00000054|usys=00000807|usysrd=00000028|uhome=00000808|uhomerd=0000002c|uhid=00000809|uhidrd=00000028|wk=0000080a|wkrd=0000003c

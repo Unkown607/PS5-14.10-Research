@@ -4138,8 +4138,8 @@ triggerK1(stage.backing + JMPBUF_ROP, targets.longjmp_fn);
 const p12FsUhomeRd = stage_view.getUint32(RESULT_OFF, true);
 const p12FsUhomeNames = (p12FsUhomeRd > 0 && p12FsUhomeRd < 0x3f00) ? p12fsParseDir(0x10000, p12FsUhomeRd) : [];
 probePost('p12fs-dirent-uhome', `rd=0x${hex32(p12FsUhomeRd)}|n=${p12FsUhomeNames.length}|names=${p12FsUhomeNames.slice(0, 24).join(',')}|k1=${k1Count}`);
-// User home has a single user-id dir (14673eac on this console); /user/system has webkit only.
-p12fsSetPath('/user/home/14673eac');
+// User home has a single per-user dir; derive it from the listing instead of hardcoding a console ID.
+p12fsSetPath('/user/home/' + (p12FsUhomeNames.find((n) => n !== '.' && n !== '..') || 'unknown'));
 p12_frame(5, stage.backing + 0x13F00, 0, 0);
 seed_result(RESULT_OFF); seed_result(SIGFAIL_OFF); setupSigCall(SIGRET_NO, stage.backing + UC_OFF);
 triggerK1(stage.backing + JMPBUF_ROP, targets.longjmp_fn);

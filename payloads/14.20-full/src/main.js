@@ -67,6 +67,9 @@ async function main() {
   version.init();
 
   if (version.console !== 5) throw new Error(`Unsupported console ${version.console}`);
+  if (FW_VERSION !== '14.20') {
+    throw new Error(`Unsupported firmware ${FW_VERSION}; this bundle supports PS5 firmware 14.20 only`);
+  }
 
   await load_script(`src/firmware/offsets/${FW_VERSION}.js`);
   if (typeof OFFSETS === 'undefined' || OFFSETS.firmware !== FW_VERSION) {

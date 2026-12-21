@@ -1,0 +1,4 @@
+certs/
+beacons.log
+__pycache__/
+*.pyc
