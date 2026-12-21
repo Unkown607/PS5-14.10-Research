@@ -13,7 +13,9 @@ It does **not** include or require kstuff.
 ## Status
 
 - Verified end-to-end on a retail **PS5 Pro, firmware 14.20** on 2026-12-21.
-  Verification run: `rmxx7ovhz-9f8a44813089a780`
+  Verification runs: `rmxx7ovhz-9f8a44813089a780` (initial bundle) and
+  `rmxxbe4a1-6fbd395ee0ea09cf` (this release with `host.py`), including raw-ELF
+  and HTTPS-URI payload uploads on TCP 9021
   (excerpt: [`evidence/14.20-verified-run.log`](evidence/14.20-verified-run.log)).
 - Only PS5 firmware **14.20** is supported. Other firmware versions fail early
   with an explicit `Unsupported firmware` error.
@@ -99,7 +101,9 @@ sudo python3 host.py
 
 On first run it generates a self-signed certificate (`certs/localhost.pem`) with
 `openssl`. If the detected IP is wrong, run `sudo python3 host.py --ip <PC-LAN-IP>`.
-Make sure the firewall allows UDP 53, TCP 443 and (later) TCP 9021.
+Make sure the firewall allows UDP 53, TCP 443 and (later) TCP 9021. If you serve
+URI payloads over HTTP, allow that HTTP port too (or fetch them via HTTPS through
+`host.py`).
 
 ### 2. Point the PS5 DNS at the host PC
 
@@ -215,20 +219,22 @@ curl -k -A 'Mozilla/5.0 (PlayStation; PlayStation 5/14.20)' \
 `569a642092ede64a5fc15f5f859d810bc20fe6e3` (v0.50); the matching source is in
 `elfldr-src/`.
 
-### Note on the verified run vs. this release
+### Verified runs
 
-The verified run `rmxx7ovhz-9f8a44813089a780` used the pre-sanitization
-`boot.fast.js` with SHA-256
-`ad173131ab09aa8f2e4a930977f7977919e05f9e9e1dbc25b1488478ebf2f7eb`.
-This release changes only:
+- `rmxx7ovhz-9f8a44813089a780` — initial bundle, pre-sanitization `boot.fast.js`
+  SHA-256 `ad173131ab09aa8f2e4a930977f7977919e05f9e9e1dbc25b1488478ebf2f7eb`.
+- `rmxxbe4a1-6fbd395ee0ea09cf` — this release (sanitized `boot.fast.js` SHA-256
+  `2281932ab5fba5581e3587b66b8b55bff120be4b66b134cac1b845370de9e18f`,
+  `host.py`, `index.html`), served through the User's Guide route. After the
+  chain finished, TCP 9021 accepted a raw test ELF and an HTTPS URI payload; both
+  returned `P1420_HELLO_OK|uid=0`.
 
-- the diagnostic `/user/home/<id>` probe: the per-user directory name is now
-  derived from the directory listing instead of hardcoding a console ID (on the
-  verified console this resolves to the same directory entry that the run opened);
-- `main.js`: explicit rejection of firmware other than 14.20;
-- calibration/offset metadata, `host.py`, README and evidence file.
-
-The exploit logic in `boot.fast.js` and the `elfldr.elf` binary are unchanged.
+Changes since the initial run: the diagnostic `/user/home/<id>` probe now derives
+the per-user directory from the listing instead of hardcoding a console ID
+(verified in this run: `p12fs-open-uhid fd=0x00000809`), `main.js` rejects
+firmware other than 14.20, calibration/offset metadata is updated, and
+`host.py`/README/evidence were added. The exploit logic in `boot.fast.js` and the
+`elfldr.elf` binary are unchanged.
 
 ## Credits & license
 

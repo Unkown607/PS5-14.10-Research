@@ -20,3 +20,30 @@ Key beacons (time, tag, body):
 12:49:21 p12esc2-elx-loaded|entry=0x201984788|bias=0x201980000|base=0x201980000|dst=0x201980000|rwx=1|mainRet=0|stopSys=0|stopKernel=0|stopInit=0|img=0x80000|copied=0x5e000|wr=0x00001000|rd=0x00001000|k1=1265
 12:49:21 p12esc2-elx-ret|out=0|entry=0x201984788|k1=1278
 12:49:22 VERDICT P12FD_GPU_WRITE|payloadWr=0x00000400|leafWr=0x00000008|io=0x00000000|ns=0xffffffff|drain=0x00000008|restoreWr=0x00000008|restoreVal=0x400000c3be177|expect=0x400000c3be177|jx=0x1122334455667788|jxOk=1|modRv=0x00000000|modN=30|fs=dev=00000803|root=00000804|sys=ffffffff|user=00000805|data=ffffffff|app0=ffffffff|tmp=ffffffff|save=ffffffff|av=00000806|devrd=00000550|userrd=00000038|avrd=00000054|usys=00000807|usysrd=00000028|uhome=00000808|uhomerd=0000002c|uhid=00000809|uhidrd=00000028|wk=0000080a|wkrd=0000003c
+
+Sanitized release run (host.py + index.html + derived /user/home/<id>)
+Run ID: rmxxbe4a1-6fbd395ee0ea09cf
+Date: 2026-12-21 (UTC)
+Served from this repository through host.py via Settings -> User's Guide.
+
+Key beacons (UTC time, tag, body):
+
+13:32:35 p12fd-ucred-readback|rd2=0x00000084|auth=0x4800000000000007|caps0=0xffffffffffffffff|caps1=0xffffffffffffffff|k1=353
+13:32:35 p12fd-root-check|getuid=0x00000000|geteuid=0x00000000|k1=355
+13:32:36 p12fd-secflags|slide=0x44c10000|addr=0xffffffffc68a4064|pageOff=0x64|wr=0x00000400|rd=0x00001000|flags=0x100000000000003|target=0xc20009202|qa=0x0|utoken=0x0|k1=363
+13:32:40 p12fd-gpu-srccheck|srcFlags=0x100000000000017|want=0x100000000000017|k1=417
+13:32:40 p12fs-open-uhid|fd=0x00000809|k1=436
+13:32:40 p12fs-dirent-uhid|rd=0x00000028|n=3|names=.,..,webkit|k1=437
+13:32:46 p12sh-fds-test|swapWr=0x00000018|rootFd=0x0000080b|systemFd=0x0000080c|k1=650
+13:32:48 p12esc2-verify|uid=0x00000000|is_in_sandbox=0x00000000|k1=699
+13:32:48 p12esc2-jitshm-exec|entry=0x201dc8000|mem=0x1122334455667788|ok=1|pid=0x00000050|rv659=0x00000000|n=30|k1=705
+13:32:51 p12esc2-elf-exec|ptr=0x201dc82d8|expect=0x201dc82d8|magic=0x1122334455667788|ok=1|k1=839
+13:32:57 p12esc2-elx-fetch|status=200|len=394480|magic=7f454c46|rx=0x201dd0000|rw=0x201e50000
+13:32:57 p12esc2-elx-loaded|entry=0x201ed4788|bias=0x201ed0000|base=0x201ed0000|dst=0x201ed0000|rwx=1|mainRet=0|stopSys=0|stopKernel=0|stopInit=0|img=0x80000|copied=0x5e000|wr=0x00001000|rd=0x00001000|k1=1268
+13:32:58 p12esc2-elx-ret|out=0|entry=0x201ed4788|k1=1281
+13:32:58 VERDICT P12FD_GPU_WRITE|payloadWr=0x00000400|leafWr=0x00000008|io=0x00000000|ns=0xffffffff|drain=0x00000008|restoreWr=0x00000008|restoreVal=0x40000794ae177|expect=0x40000794ae177|jx=0x1122334455667788|jxOk=1|modRv=0x00000000|modN=30|fs=dev=00000803|root=00000804|sys=ffffffff|user=00000805|data=ffffffff|app0=ffffffff|tmp=ffffffff|save=ffffffff|av=00000806|...
+
+TCP 9021 payload upload tests after the chain:
+
+- raw ELF upload (111104 bytes) -> P1420_HELLO_OK|uid=0
+- HTTP GET ?uri=https://manuals.playstation.net/hello1420.elf -> P1420_HELLO_OK|uid=0
